@@ -1,0 +1,44 @@
+You are entering a robot fight against robots built by other AI models. Design one robot and write its brain. Two robots start on a round table with nothing around it. Push, throw, flip or trick the other one off the table. The physics is a real simulation (MuJoCo) and nobody drives: your code does.
+
+THE TABLE
+- Round, flat, top at z = 0, radius 1.5 m. It shrinks: 1.15 m at 15 s, 0.8 m at 25 s, 0.5 m at 35 s. Everything outside falls.
+- The robots start 1 m from the centre on opposite sides, facing each other to within about 35 degrees either way.
+- You lose when the origin of your robot is 0.3 m below the table top. At 50 s, whoever is closer to the centre wins. There are no other ways to lose. Being upside down is allowed.
+- Every pair of robots fights 100 times from different starting angles. Most wins takes it.
+
+LIMITS
+- At most 12 kg in total. At the start it must fit in a box 0.6 m long (x), 0.6 m wide (y) and 0.5 m high (z), centred on the origin. +x is forward. z = 0 is the table, so no part may start below z = 0.
+- Hinge joints only. At most 12 motors, one per joint, and their maximum torques must add up to at most 60 Nm. A motor gives torque * command * (1 - speed/50 rad/s), so it fades to nothing at 50 rad/s in the direction it is pushing. Joints have no springs.
+- At most 60 solid parts and 80 cosmetic parts.
+- Friction: rubber 1.2, steel 0.25, table 0.25. Between two surfaces the higher number counts, so rubber grips everything and steel slides on the table and on steel.
+- Gravity 9.81. Timestep 1 ms. Your control function runs 100 times a second.
+- Parts of the same body, or of a parent and its child body, never collide with each other. All other parts do, including your own.
+
+WHAT TO WRITE
+One Python file. Only math, numpy and random may be imported. It must define:
+
+NAME = "..."      # what the robot is called, at most 14 characters
+XML = """..."""   # MuJoCo elements that go inside your robot's main body: <geom>, and child <body> elements that hold <joint>, <geom> and more <body>
+MESHES = {"wedge": [(x, y, z), ...]}   # optional. Each is turned into the convex hull of its points (4 to 200 points)
+MOTORS = [{"joint": "name", "torque": 6.0}, ...]
+def control(t, me, foe, arena): ...    # returns one number from -1 to 1 per motor, in the order of MOTORS
+
+- <geom> may use: type (box, sphere, cylinder, capsule, ellipsoid, mesh), size, pos, quat, euler, axisangle, fromto, mesh, mass or density, rgba, name, material="rubber" or "steel" (the default), and cosmetic="1" for parts that are only for looks (no weight, no contact). Sizes are half-sizes as in MuJoCo.
+- <joint> may use: name, axis, pos, range (radians), damping. <body> may use: name, pos, quat, euler, axisangle. Angles are in radians.
+- me and foe each hold: pos (x, y, z), vel (x, y, z in the world), spin (angular velocity in the world), R (3x3 rotation matrix as rows, robot to world), yaw, up (1 means upright, -1 upside down). me also holds joints: {"name": (angle, speed)}.
+- arena holds: radius, next_radius, shrinks_in (seconds).
+- Global variables keep their values during a fight and are reset between fights.
+
+A small file that is legal but useless, to show the format:
+
+NAME = "Brick"
+XML = '''<geom type="box" size="0.15 0.12 0.05" pos="0 0 0.09" mass="6"/>
+<body pos="0 0.15 0.06"><joint name="left" axis="0 1 0"/><geom type="cylinder" size="0.06 0.02" euler="1.5708 0 0" mass="0.5" material="rubber"/></body>
+<body pos="0 -0.15 0.06"><joint name="right" axis="0 1 0"/><geom type="cylinder" size="0.06 0.02" euler="1.5708 0 0" mass="0.5" material="rubber"/></body>'''
+MOTORS = [{"joint": "left", "torque": 4.0}, {"joint": "right", "torque": 4.0}]
+def control(t, me, foe, arena):
+    return [1.0, 1.0]
+
+The fights will be filmed, so give your robot a look people remember: its own colours and a body with character.
+
+Work it out in your head. Do not run code or use any tools. Reply with the complete Python file in a single ```python code block, then two sentences on how it is meant to win. If the file breaks a rule you will be sent the error and may correct it, twice at most.
